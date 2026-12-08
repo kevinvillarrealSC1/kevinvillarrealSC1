@@ -12,13 +12,13 @@
     {
       "type": 9,
       "name": "guide-param",
-      "customWidth": "40",
       "content": {
         "version": "KqlParameterItem/1.0",
         "style": "pills",
+        "queryType": "advancedHunting",
         "parameters": [
           {
-            "id": "e59ab974-4bf5-4c1a-b661-2656b066d890",
+            "id": "101868cc-5676-4a43-90bb-00342ba0fd4e",
             "version": "KqlParameterItem/1.0",
             "name": "Guide",
             "type": 10,
@@ -26,12 +26,13 @@
             "jsonData": "[{\"value\": \"On\", \"label\": \"On\", \"selected\": true}, {\"value\": \"Off\", \"label\": \"Off\"}]"
           }
         ]
-      }
+      },
+      "customWidth": "40"
     },
     {
       "type": 1,
       "content": {
-        "json": "This workbook replaces the Microsoft **Conditional Access Insights and Reporting** workbook. It queries `EntraIdSignInEvents` through **Advanced Hunting**, so it needs **no Entra diagnostic setting, no Log Analytics ingestion, and no Microsoft Graph permission**.\n\n### How to use it\n1. Create a Conditional Access policy in **report-only** mode.\n2. Pick it from the **Conditional Access policy** parameter. The list is built from policies that evaluated during the time range (disabled policies are excluded).\n3. Select a result tile to filter the report by Success, Failure, User action required, or Not applied.\n4. Check the breakdowns to confirm the policy behaves as intended, then switch it to **On**.\n5. Select **All policies** to see the overall Conditional Access status of every sign-in.\n\n**Time range:** choose a preset from 1 hour to 90 days, or select **Custom time range** to set an exact start and end date and time (for example, the window right after you changed a policy).\n\n**New:** use **Sign-in type** to include non-interactive sign-ins, which the original workbook couldn't show."
+        "json": "This workbook replaces the Microsoft **Conditional Access Insights and Reporting** workbook. It queries `EntraIdSignInEvents` through **Advanced Hunting**, so it needs **no Entra diagnostic setting, no Log Analytics ingestion, and no Microsoft Graph permission**.\n\n### How to use it\n1. Create a Conditional Access policy in **report-only** mode.\n2. Pick it from the **Conditional Access policy** parameter. The list is built from policies that evaluated during the time range (disabled policies are excluded).\n3. Select a result tile to filter by Success, Failure, User action required, or Not applied.\n4. On the **Breakdown** tab, use **Breakdown by** to check the policy's impact by device, platform, client app, risk, location, application, or error code. Then switch the policy to **On**.\n5. Use the **Sign-in details** tab to find the users and sign-ins behind the numbers.\n\n**Time range:** choose a preset from 1 hour to 90 days, or select **Custom time range** to set an exact start and end date and time (for example, the window right after you changed a policy).\n\n**New:** use **Sign-in type** to include non-interactive sign-ins, which the original workbook couldn't show."
       },
       "name": "getting-started",
       "conditionalVisibility": {
@@ -43,7 +44,7 @@
     {
       "type": 1,
       "content": {
-        "json": "**Limits to know:** For ISOC customers, `EntraIdSignInEvents` is retained for **90 days**, so the time range goes up to 90 days. Use **Custom time range** in the picker to select a specific start and end date and time. `EntraIdSignInEvents` requires **Microsoft Entra ID P2**. Service principal sign-ins aren't included: `EntraIdSpnSignInEvents` has no Conditional Access columns.",
+        "json": "**Limits to know:** For ISOC customers, `EntraIdSignInEvents` is retained for **90 days**, so the time range goes up to 90 days. Advanced Hunting limits how many queries a tenant can run, so this workbook runs only the tiles on the open tab. Long time ranges with **All user sign-ins** use the most quota. `EntraIdSignInEvents` requires **Microsoft Entra ID P2**. Service principal sign-ins aren't included: `EntraIdSpnSignInEvents` has no Conditional Access columns.",
         "style": "info"
       },
       "name": "limits"
@@ -57,7 +58,7 @@
         "queryType": "advancedHunting",
         "parameters": [
           {
-            "id": "5fbfd072-9de8-445e-8a00-1cd86a576579",
+            "id": "acb4fc30-0a9e-45b8-87ac-489f4e363df4",
             "version": "KqlParameterItem/1.0",
             "name": "TimeRange",
             "label": "Time range",
@@ -106,13 +107,13 @@
             }
           },
           {
-            "id": "07267358-a322-461a-a445-db2b29084ee9",
+            "id": "80c6d7e3-d827-4a3e-9a06-10bab4188305",
             "version": "KqlParameterItem/1.0",
             "name": "Policy",
             "label": "Conditional Access policy",
             "type": 2,
             "isRequired": true,
-            "query": "datatable(value:string, label:string, selected:bool, group:string)\n[\"All\", \"All policies (overall CA status)\", true, \"Overview\"]\n| union (\n    EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where isnotempty(ConditionalAccessPolicies) and ConditionalAccessPolicies != \"[]\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | extend id = tostring(p.id), name = tostring(p.displayName), r = tostring(p.result)\n    | where r != \"notEnabled\"\n    | summarize reportOnly = countif(r startswith \"reportOnly\") > 0 by id, name\n    | project value = id,\n              label = strcat(name, iff(reportOnly, \"  (report-only)\", \"  (enabled)\")),\n              selected = false,\n              group = iff(reportOnly, \"Report-only policies\", \"Enabled policies\")\n)",
+            "query": "datatable(value:string, label:string, selected:bool, group:string)\n[\"All\", \"All policies (overall CA status)\", true, \"Overview\"]\n| union (\n    EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where isnotempty(ConditionalAccessPolicies) and ConditionalAccessPolicies != \"[]\"\n    | summarize by ConditionalAccessPolicies\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | extend id = tostring(p.id), name = tostring(p.displayName), r = tostring(p.result)\n    | where r != \"notEnabled\"\n    | summarize reportOnly = countif(r startswith \"reportOnly\") > 0 by id, name\n    | project value = id,\n              label = strcat(name, iff(reportOnly, \"  (report-only)\", \"  (enabled)\")),\n              selected = false,\n              group = iff(reportOnly, \"Report-only policies\", \"Enabled policies\")\n)",
             "queryType": "advancedHunting",
             "timeContextFromParameter": "TimeRange",
             "typeSettings": {
@@ -121,7 +122,7 @@
             }
           },
           {
-            "id": "d39d22e3-a810-4de4-b1c0-be621b420cf6",
+            "id": "d9fa14f5-91f2-420a-9d90-952ce888d47f",
             "version": "KqlParameterItem/1.0",
             "name": "SignInType",
             "label": "Sign-in type",
@@ -134,7 +135,7 @@
             }
           },
           {
-            "id": "b509c6d4-500c-462f-86d2-a6bd73c1fc47",
+            "id": "719a288b-61fc-46ab-bbfe-d0bb8f2a4db7",
             "version": "KqlParameterItem/1.0",
             "name": "User",
             "type": 1,
@@ -142,7 +143,7 @@
             "value": "All users"
           },
           {
-            "id": "92477290-5d95-41cf-9e15-81fb48d624e4",
+            "id": "5cf09022-e9ce-4e7d-a900-618502e57ccc",
             "version": "KqlParameterItem/1.0",
             "name": "App",
             "type": 1,
@@ -150,18 +151,18 @@
             "value": "All apps"
           },
           {
-            "id": "7c59eb16-3472-4308-a359-c69f78621f4a",
+            "id": "87b3eb3a-315f-4585-910b-5dee9b698354",
             "version": "KqlParameterItem/1.0",
             "name": "unit",
             "label": "Data view",
             "type": 2,
             "isRequired": true,
-            "description": "Count distinct users or count sign-in events",
             "jsonData": "[{\"value\": \"|\", \"label\": \"users\", \"selected\": true}, {\"value\": \"//\", \"label\": \"sign-ins\"}]",
             "typeSettings": {
               "additionalResourceOptions": [],
               "showDefault": false
-            }
+            },
+            "description": "Count distinct users or count sign-in events"
           }
         ]
       }
@@ -169,15 +170,15 @@
     {
       "type": 1,
       "content": {
-        "json": "## Impact summary\n💡 *Select a tile to filter the rest of the report by that result.*"
+        "json": "💡 *Select a tile to filter the breakdown and the sign-in details by that result.*"
       },
-      "name": "summary-header"
+      "name": "summary-hint"
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\nlet total = data\n{unit} summarize by AccountUpn\n| summarize count_ = count()\n| extend resultName = \"Total\";\nlet byResult = data\n{unit} summarize by AccountUpn, resultName\n| summarize count_ = count() by resultName;\ndatatable(resultName:string, order:int)\n[\"Total\", 1, \"Success\", 2, \"Failure\", 3, \"User action required\", 4, \"Not applied\", 5]\n| join kind=leftouter (union total, byResult) on resultName\n| where not(\"{Policy}\" == \"All\" and resultName == \"User action required\")\n| extend count_ = coalesce(count_, long(0)), unit = \"{unit:label}\"\n| project resultName, count_, unit, order\n| sort by order asc",
+        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\"\n    | project Timestamp, AccountUpn, Application, LogonType, ConditionalAccessStatus,\n              ConditionalAccessPolicies, DeviceTrustType, OSPlatform, ClientAppUsed,\n              RiskLevelDuringSignIn, Country, ErrorCode, IPAddress, CorrelationId;\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\nlet total = data\n{unit} summarize by AccountUpn\n| summarize count_ = count()\n| extend resultName = \"Total\";\nlet byResult = data\n{unit} summarize by AccountUpn, resultName\n| summarize count_ = count() by resultName;\ndatatable(resultName:string, order:int)\n[\"Total\", 1, \"Success\", 2, \"Failure\", 3, \"User action required\", 4, \"Not applied\", 5]\n| join kind=leftouter (union total, byResult) on resultName\n| where not(\"{Policy}\" == \"All\" and resultName == \"User action required\")\n| extend count_ = coalesce(count_, long(0)), unit = \"{unit:label}\"\n| project resultName, count_, unit, order\n| sort by order asc",
         "size": 4,
         "timeContextFromParameter": "TimeRange",
         "queryType": "advancedHunting",
@@ -216,10 +217,10 @@
     },
     {
       "type": 1,
+      "name": "result-definitions",
       "content": {
         "json": "**Total**: {unit:label} in the time range (for a single policy: {unit:label} where the policy was evaluated)<br/>**Success**: the policy granted access and its controls were satisfied<br/>**Failure**: the policy blocked access or its controls weren't satisfied<br/>**User action required**: a report-only policy would have required action (MFA, Terms of Use) if enabled<br/>**Not applied**: the sign-in didn't match the policy's assignments or conditions"
       },
-      "name": "result-definitions",
       "conditionalVisibility": {
         "parameterName": "Guide",
         "comparison": "isEqualTo",
@@ -227,171 +228,78 @@
       }
     },
     {
-      "type": 1,
+      "type": 11,
+      "name": "tabs",
       "content": {
-        "json": "---\n## Breakdown by condition: {resultName}"
-      },
-      "name": "breakdown-header"
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "229a8072-11e6-4f19-9697-6c753af02029",
+            "cellValue": "tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Breakdown",
+            "subTarget": "summary",
+            "style": "link"
+          },
+          {
+            "id": "cf3c78e4-1a5a-4737-9cc3-dba10f4b65b3",
+            "cellValue": "tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Sign-in details",
+            "subTarget": "details",
+            "style": "link"
+          }
+        ]
+      }
     },
     {
-      "type": 3,
+      "type": 9,
+      "name": "breakdown-param",
       "content": {
-        "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| extend DeviceState = iff(isempty(DeviceTrustType), \"Unmanaged\", DeviceTrustType)\n{unit} summarize by AccountUpn, DeviceState\n| summarize Count = count() by DeviceState\n| sort by Count desc",
-        "size": 3,
-        "timeContextFromParameter": "TimeRange",
+        "version": "KqlParameterItem/1.0",
+        "style": "pills",
         "queryType": "advancedHunting",
-        "showExportToExcel": true,
-        "title": "Device state - {resultName}",
-        "visualization": "piechart"
+        "parameters": [
+          {
+            "id": "17c9fbcd-2739-4ac8-b791-413a1746d513",
+            "version": "KqlParameterItem/1.0",
+            "name": "Breakdown",
+            "label": "Breakdown by",
+            "type": 2,
+            "isRequired": true,
+            "jsonData": "[{\"value\": \"DeviceState\", \"label\": \"Device state\", \"selected\": true}, {\"value\": \"Platform\", \"label\": \"Device platform\"}, {\"value\": \"ClientApp\", \"label\": \"Client app\"}, {\"value\": \"Risk\", \"label\": \"Sign-in risk\"}, {\"value\": \"SignInType\", \"label\": \"Sign-in type\"}, {\"value\": \"Country\", \"label\": \"Location (country)\"}, {\"value\": \"Application\", \"label\": \"Application\"}, {\"value\": \"ErrorCode\", \"label\": \"Error code\"}]",
+            "typeSettings": {
+              "additionalResourceOptions": [],
+              "showDefault": false
+            }
+          }
+        ]
       },
-      "name": "device-state",
-      "customWidth": "33"
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "summary"
+      }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| extend Platform = iff(isempty(OSPlatform), \"Unknown\", OSPlatform)\n{unit} summarize by AccountUpn, Platform\n| summarize Count = count() by Platform\n| sort by Count desc",
-        "size": 3,
-        "timeContextFromParameter": "TimeRange",
-        "queryType": "advancedHunting",
-        "showExportToExcel": true,
-        "title": "Device platform - {resultName}",
-        "visualization": "piechart"
-      },
-      "name": "device-platform",
-      "customWidth": "33"
-    },
-    {
-      "type": 3,
-      "content": {
-        "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| extend ClientApp = iff(isempty(ClientAppUsed), \"Unknown\", ClientAppUsed)\n{unit} summarize by AccountUpn, ClientApp\n| summarize Count = count() by ClientApp\n| sort by Count desc",
-        "size": 3,
-        "timeContextFromParameter": "TimeRange",
-        "queryType": "advancedHunting",
-        "showExportToExcel": true,
-        "title": "Client app - {resultName}",
-        "visualization": "piechart"
-      },
-      "name": "client-app",
-      "customWidth": "33"
-    },
-    {
-      "type": 3,
-      "content": {
-        "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| extend SignInRisk = case(toint(RiskLevelDuringSignIn) == 100, \"High\", toint(RiskLevelDuringSignIn) == 50, \"Medium\", toint(RiskLevelDuringSignIn) == 10, \"Low\", \"None\")\n{unit} summarize by AccountUpn, SignInRisk\n| summarize Count = count() by SignInRisk\n| sort by Count desc",
-        "size": 3,
-        "timeContextFromParameter": "TimeRange",
-        "queryType": "advancedHunting",
-        "showExportToExcel": true,
-        "title": "Sign-in risk - {resultName}",
-        "visualization": "piechart"
-      },
-      "name": "sign-in-risk",
-      "customWidth": "33"
-    },
-    {
-      "type": 3,
-      "content": {
-        "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| extend SignInType = iff(LogonType has \"nonInteractiveUser\", \"Non-interactive\", \"Interactive\")\n{unit} summarize by AccountUpn, SignInType\n| summarize Count = count() by SignInType\n| sort by Count desc",
-        "size": 3,
-        "timeContextFromParameter": "TimeRange",
-        "queryType": "advancedHunting",
-        "showExportToExcel": true,
-        "title": "Sign-in type - {resultName}",
-        "visualization": "piechart"
-      },
-      "name": "sign-in-type",
-      "customWidth": "33"
-    },
-    {
-      "type": 3,
-      "content": {
-        "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| extend Country = iff(isempty(Country), \"Unknown\", Country)\n{unit} summarize by AccountUpn, Country\n| summarize Count = count() by Country\n| sort by Count desc",
+        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\"\n    | project Timestamp, AccountUpn, Application, LogonType, ConditionalAccessStatus,\n              ConditionalAccessPolicies, DeviceTrustType, OSPlatform, ClientAppUsed,\n              RiskLevelDuringSignIn, Country, ErrorCode, IPAddress, CorrelationId;\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| extend Value = case(\n    \"{Breakdown}\" == \"DeviceState\", iff(isempty(DeviceTrustType), \"Unmanaged\", DeviceTrustType),\n    \"{Breakdown}\" == \"Platform\", OSPlatform,\n    \"{Breakdown}\" == \"ClientApp\", ClientAppUsed,\n    \"{Breakdown}\" == \"Risk\", case(toint(RiskLevelDuringSignIn) == 100, \"High\",\n                                  toint(RiskLevelDuringSignIn) == 50, \"Medium\",\n                                  toint(RiskLevelDuringSignIn) == 10, \"Low\", \"None\"),\n    \"{Breakdown}\" == \"SignInType\", iff(LogonType has \"nonInteractiveUser\", \"Non-interactive\", \"Interactive\"),\n    \"{Breakdown}\" == \"Country\", Country,\n    \"{Breakdown}\" == \"Application\", Application,\n    \"{Breakdown}\" == \"ErrorCode\", tostring(ErrorCode),\n    \"\")\n| extend Value = iff(isempty(Value), \"Unknown\", Value)\n{unit} summarize by AccountUpn, Value\n| summarize Count = count() by Value\n| top 15 by Count desc",
         "size": 0,
         "timeContextFromParameter": "TimeRange",
         "queryType": "advancedHunting",
         "showExportToExcel": true,
-        "title": "Location - {resultName}",
-        "visualization": "map",
-        "mapSettings": {
-          "locInfo": "CountryRegion",
-          "locInfoColumn": "Country",
-          "sizeSettings": "Count",
-          "sizeAggregation": "Sum",
-          "labelSettings": "Country",
-          "legendMetric": "Count",
-          "legendAggregation": "Sum",
-          "numberOfMetrics": 10,
-          "itemColorSettings": {
-            "nodeColorField": "Count",
-            "colorAggregation": "Sum",
-            "type": "heatmap",
-            "heatmapPalette": "greenRed"
-          }
-        }
+        "title": "{Breakdown:label} - {resultName} (top 15)",
+        "visualization": "barchart"
       },
-      "name": "location",
-      "customWidth": "33"
-    },
-    {
-      "type": 3,
-      "content": {
-        "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| extend App = Application\n{unit} summarize by AccountUpn, App\n| summarize Count = count() by App\n| sort by Count desc",
-        "size": 1,
-        "timeContextFromParameter": "TimeRange",
-        "queryType": "advancedHunting",
-        "showExportToExcel": true,
-        "title": "Applications - {resultName}",
-        "visualization": "table",
-        "gridSettings": {
-          "filter": true,
-          "formatters": [
-            {
-              "columnMatch": "Count",
-              "formatter": 8,
-              "formatOptions": {
-                "palette": "blue"
-              }
-            }
-          ]
-        }
-      },
-      "name": "applications",
-      "customWidth": "50"
-    },
-    {
-      "type": 3,
-      "content": {
-        "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| extend ErrorCode = tostring(ErrorCode)\n| where ErrorCode != \"0\"\n{unit} summarize by AccountUpn, ErrorCode\n| summarize Count = count() by ErrorCode\n| sort by Count desc",
-        "size": 1,
-        "timeContextFromParameter": "TimeRange",
-        "queryType": "advancedHunting",
-        "showExportToExcel": true,
-        "title": "Sign-in error codes - {resultName}",
-        "visualization": "table",
-        "gridSettings": {
-          "filter": true,
-          "formatters": [
-            {
-              "columnMatch": "Count",
-              "formatter": 8,
-              "formatOptions": {
-                "palette": "red"
-              }
-            }
-          ]
-        }
-      },
-      "name": "error-codes",
-      "customWidth": "50"
+      "name": "breakdown",
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "summary"
+      }
     },
     {
       "type": 1,
@@ -400,33 +308,38 @@
       },
       "name": "error-note",
       "conditionalVisibility": {
-        "parameterName": "Guide",
+        "parameterName": "tab",
         "comparison": "isEqualTo",
-        "value": "On"
+        "value": "summary"
       }
     },
     {
       "type": 1,
       "content": {
-        "json": "---\n## Sign-in details\n💡 *Select a user to filter the sign-in events.*"
+        "json": "Showing **{resultName}** results. 💡 *Select a user to filter the sign-in events.*"
       },
-      "name": "details-header"
+      "name": "details-hint",
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "details"
+      }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| summarize Count = count() by AccountUpn\n| sort by Count desc",
+        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\"\n    | project Timestamp, AccountUpn, Application, LogonType, ConditionalAccessStatus,\n              ConditionalAccessPolicies, DeviceTrustType, OSPlatform, ClientAppUsed,\n              RiskLevelDuringSignIn, Country, ErrorCode, IPAddress, CorrelationId;\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| summarize Count = count() by AccountUpn\n| top 500 by Count desc",
         "size": 0,
         "timeContextFromParameter": "TimeRange",
         "queryType": "advancedHunting",
         "showExportToExcel": true,
-        "title": "User sign-in count - {resultName}",
+        "title": "User sign-in count - {resultName} (top 500)",
         "exportFieldName": "AccountUpn",
         "exportParameterName": "user",
         "exportDefaultValue": "*",
         "gridSettings": {
-          "rowLimit": 10000,
+          "rowLimit": 500,
           "filter": true,
           "formatters": [
             {
@@ -440,25 +353,35 @@
         }
       },
       "name": "user-counts",
-      "customWidth": "30"
+      "customWidth": "30",
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "details"
+      }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\";\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| where \"{user}\" == \"*\" or AccountUpn == \"{user}\"\n| extend SignInType = iff(LogonType has \"nonInteractiveUser\", \"Non-interactive\", \"Interactive\")\n| project Timestamp, AccountUpn, Application, SignInType, CAResult = resultName,\n          ErrorCode, IPAddress, Country, CorrelationId\n| sort by Timestamp desc",
+        "query": "let base = EntraIdSignInEvents\n    | where Timestamp {TimeRange}\n    | where \"{SignInType}\" == \"All\" or LogonType has \"{SignInType}\"\n    | where \"{User:escape}\" == \"All users\" or AccountUpn =~ \"{User:escape}\"\n    | where \"{App:escape}\" == \"All apps\" or Application =~ \"{App:escape}\"\n    | project Timestamp, AccountUpn, Application, LogonType, ConditionalAccessStatus,\n              ConditionalAccessPolicies, DeviceTrustType, OSPlatform, ClientAppUsed,\n              RiskLevelDuringSignIn, Country, ErrorCode, IPAddress, CorrelationId;\nlet data = union\n    (base\n    | where \"{Policy}\" == \"All\"\n    | extend resultName = case(ConditionalAccessStatus == 0, \"Success\",\n                               ConditionalAccessStatus == 1, \"Failure\", \"Not applied\")),\n    (base\n    | where \"{Policy}\" != \"All\" and ConditionalAccessPolicies has \"{Policy}\"\n    | mv-expand p = todynamic(ConditionalAccessPolicies)\n    | where tostring(p.id) == \"{Policy}\"\n    | extend PolicyResult = tostring(p.result)\n    | extend resultName = case(\n        PolicyResult in (\"success\", \"reportOnlySuccess\"), \"Success\",\n        PolicyResult in (\"failure\", \"reportOnlyFailure\"), \"Failure\",\n        PolicyResult in (\"interrupt\", \"reportOnlyInterrupted\"), \"User action required\",\n        \"Not applied\")\n    | project-away p, PolicyResult);\ndata\n| where \"{resultName}\" == \"Total\" or resultName == \"{resultName}\"\n| where \"{user}\" == \"*\" or AccountUpn == \"{user}\"\n| extend SignInType = iff(LogonType has \"nonInteractiveUser\", \"Non-interactive\", \"Interactive\")\n| project Timestamp, AccountUpn, Application, SignInType, CAResult = resultName,\n          ErrorCode, IPAddress, Country, CorrelationId\n| top 2000 by Timestamp desc",
         "size": 0,
         "timeContextFromParameter": "TimeRange",
         "queryType": "advancedHunting",
         "showExportToExcel": true,
-        "title": "Sign-in events - {resultName}",
+        "title": "Sign-in events - {resultName} (latest 2,000)",
         "gridSettings": {
-          "rowLimit": 10000,
+          "rowLimit": 2000,
           "filter": true
         }
       },
       "name": "sign-in-events",
-      "customWidth": "70"
+      "customWidth": "70",
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "details"
+      }
     }
   ],
   "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
