@@ -1,4 +1,4 @@
-# Conditional Access Insights - EntraIdSignInEvents Edition
+# Conditional Access Insights — EntraIdSignInEvents Edition
 
 A replacement for Microsoft's **Conditional Access Insights and Reporting** workbook. It runs on the **`EntraIdSignInEvents`** table through **Advanced Hunting** in the Microsoft Defender portal.
 
@@ -134,8 +134,8 @@ Before you rely on the workbook (or retire the old one), compare the two:
 1. Create the Conditional Access policy in **report-only** mode.
 2. Wait for sign-ins to happen. Then open the workbook and select the policy.
 3. Select a result tile (**Success**, **Failure**, **User action required**, or **Not applied**) to filter the rest of the report.
-4. Review the breakdowns: **Device state**, **Device platform**, **Client app**, **Sign-in risk**, **Sign-in type**, **Location**, **Applications**, and **Error codes**.
-5. Use **Sign-in details** to find the specific users and sign-ins affected.
+4. On the **Breakdown** tab, use **Breakdown by** to check the impact by **Device state**, **Device platform**, **Client app**, **Sign-in risk**, **Sign-in type**, **Location**, **Application**, or **Error code**.
+5. On the **Sign-in details** tab, find the specific users and sign-ins affected.
 6. When the policy behaves as intended, switch it to **On**.
 
 ### Result definitions
@@ -155,7 +155,7 @@ Before you rely on the workbook (or retire the old one), compare the two:
 - **No service principal tab.** `EntraIdSpnSignInEvents` has no Conditional Access columns, so this workbook can't report on CA for workload identities. For that, keep `AADServicePrincipalSignInLogs` and Microsoft's original workbook.
 - **Error codes only.** `EntraIdSignInEvents` stores numeric error codes, not failure descriptions. Look codes up at [aka.ms/AADsigninsErrorCodes](https://aka.ms/AADsigninsErrorCodes).
 - **Retention.** ISOC customers keep `EntraIdSignInEvents` for 90 days. Without ISOC, Advanced Hunting typically covers 30 days.
-- **Performance.** **All user sign-ins** over long time ranges in large tenants can be slow, because every non-interactive event is checked against the policy list. Start with **Interactive** or a shorter range.
+- **Advanced Hunting quotas.** Every tile is an Advanced Hunting query, and each tenant can only run so many calls per minute and so much CPU time per cycle. To stay under those limits, the workbook only runs the queries on the open tab and shows one breakdown at a time. **All user sign-ins** over long time ranges in large tenants still uses the most quota, so start with **Interactive** or a shorter range.
 
 ---
 
@@ -163,6 +163,7 @@ Before you rely on the workbook (or retire the old one), compare the two:
 
 | Symptom | Likely cause and fix |
 |---|---|
+| **Request failed with status code 429** | Your tenant hit its Advanced Hunting quota (number of calls or CPU time). Wait up to 15 minutes, then select **Refresh**. To use less quota, pick a shorter time range or **Interactive** sign-ins. Editing the workbook re-runs queries, so heavy editing sessions use quota too. |
 | Tiles show **"You don't have access"** or an error | Your account lacks access to the data scope or workload. Workbook permissions alone aren't enough. |
 | No data at all | Run the quick-check query in [Prerequisites](#prerequisites). If it returns nothing, check ISOC eligibility and Entra ID P2 licensing. |
 | The policy you want isn't in the list | It wasn't evaluated during the time range, or it's disabled. Widen the time range. |
